@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KAAPAN - Patient Dashboard</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    function initGoogleMaps() {
+      console.log('Google Maps API loaded successfully');
+    }
+  </script>
+  <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCZk0LVEM1n-c45kRcfocnUtF56Iq828J8&libraries=places&callback=initGoogleMaps" async defer></script>
+</head>
+<body>
+
+  <!-- Emergency Banner -->
+  <div class="emergency-banner" id="emergencyBanner">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    <span id="emergencyText">EMERGENCY ALERT</span>
+    <button class="btn btn-sm" style="background: white; color: #DC2626; border: none; font-weight: 600;" onclick="acknowledgeEmergency()">Acknowledge</button>
+  </div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <a href="index.html" class="logo">
+        <div class="logo-icon"><img src="assets/logo-icon.svg" alt="KAAPAN"></div>
+        <span class="logo-text">KAAPAN</span>
+      </a>
+    </div>
+    <div class="header-right">
+      <button class="theme-toggle" aria-label="Toggle theme">
+        <span class="icon-moon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+        <span class="icon-sun"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></span>
+      </button>
+      <!-- Notification Bell -->
+      <button class="btn btn-ghost" id="notifBell" onclick="toggleNotifications()" style="position: relative;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span id="notifCount" class="nav-badge" style="position: absolute; top: 0; right: 0; display: none;">0</span>
+      </button>
+      <!-- User menu -->
+      <div class="user-menu" onclick="document.getElementById('userDropdown').classList.toggle('hidden')">
+        <div class="user-avatar" id="userAvatar">?</div>
+        <span class="user-name" id="userName">Patient</span>
+      </div>
+      <div id="userDropdown" class="hidden" style="position: absolute; top: 60px; right: 2rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); min-width: 200px; z-index: 100;">
+        <div style="padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-color);">
+          <p style="font-size: 0.75rem; color: var(--text-muted); margin: 0;">Patient ID</p>
+          <p style="font-size: 0.875rem; font-weight: 600; margin: 0;" id="userUID">---</p>
+        </div>
+        <a href="#" onclick="Utils.logout()" style="display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; color: var(--color-danger); font-size: 0.875rem;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Sign Out
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <div class="dashboard-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <p class="sidebar-section-title">Main</p>
+        <ul class="sidebar-nav">
+          <li><button class="active" onclick="showSection('overview')">
+            <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>
+            Overview
+          </button></li>
+          <li><button onclick="showSection('vitals')">
+            <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+            Vitals
+          </button></li>
+          <li><button onclick="showSection('routines')">
+            <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+            Routines
+            <span class="nav-badge" id="routineBadge" style="display: none;">0</span>
+          </button></li>
+          <li><button onclick="showSection('location')">
+            <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+            Location & Hospitals
+          </button></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <p class="sidebar-section-title">Health</p>
+        <ul class="sidebar-nav">
+          <li><button onclick="showSection('medical-history')">
+            <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+            Medical History
+          </button></li>
+          <li><button onclick="showSection('medicines')">
+            <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg></span>
+            Medicines
+          </button></li>
+          <li><button onclick="showSection('emergency')">
+            <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15.05 5A5 5 0 0 1 19 8.95M15.05 1A9 9 0 0 1 23 8.94m-1 7.98v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>
+            Emergency Contacts
+          </button></li>
+          <li><button onclick="showSection('sms-contacts')">
+            <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+            SMS Contacts
+          </button></li>
+        </ul>
+      </div>
+      <div class="sidebar-section">
+        <p class="sidebar-section-title">Account</p>
+        <ul class="sidebar-nav">
+          <li><button onclick="showSection('profile')">
+            <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+            Profile
+          </button></li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+      <!-- OVERVIEW SECTION -->
+      <section id="section-overview">
+        <div class="page-header">
+          <div>
+            <h1 id="greeting">Good Morning</h1>
+            <p class="subtitle" id="dateDisplay"></p>
+          </div>
+          <div style="display: flex; gap: 0.75rem; align-items: center;">
+            <span class="badge badge-info" id="patientIDBadge">ID: ---</span>
+            <span class="badge badge-success" id="deviceStatusBadge">Device Connected</span>
+          </div>
+        </div>
+
+        <!-- Vital Stats -->
+        <div class="dashboard-stats" id="vitalStats">
+          <div class="stat-card">
+            <div class="stat-icon blue">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+            <div class="stat-info">
+              <h4>Temperature</h4>
+              <div class="stat-value" id="stat-temp">--</div>
+              <span class="stat-change neutral" id="stat-temp-status">Waiting for data</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon red">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            </div>
+            <div class="stat-info">
+              <h4>Heart Rate / ECG</h4>
+              <div class="stat-value" id="stat-ecg">--</div>
+              <span class="stat-change neutral" id="stat-ecg-status">Waiting for data</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            </div>
+            <div class="stat-info">
+              <h4>SpO2</h4>
+              <div class="stat-value" id="stat-spo2">--</div>
+              <span class="stat-change neutral" id="stat-spo2-status">Waiting for data</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon orange">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            <div class="stat-info">
+              <h4>SOS Status</h4>
+              <div class="stat-value" id="stat-sos" style="font-size: 1.25rem;">Inactive</div>
+              <span class="stat-change neutral" id="stat-sos-status">No alerts</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Routine Progress + Quick Actions -->
+        <div class="dashboard-grid">
+          <div class="card">
+            <div class="card-header">
+              <h4 class="card-title">Today's Routine</h4>
+              <span class="badge badge-info" id="routineResetTime">Resets at midnight</span>
+            </div>
+            <div class="routine-progress">
+              <div class="routine-progress-info">
+                <span class="routine-progress-label">Completion</span>
+                <span class="routine-progress-value" id="routinePercent">0%</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill" id="routineBar" style="width: 0%;"></div>
+              </div>
+            </div>
+            <ul class="routine-list" id="overviewRoutineList">
+              <li class="empty-state" style="padding: 1.5rem;"><p>Loading routine...</p></li>
+            </ul>
+          </div>
+          <div>
+            <div class="card" style="margin-bottom: 1.25rem;">
+              <div class="card-header">
+                <h4 class="card-title">Quick Actions</h4>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                <button class="btn btn-danger btn-full" onclick="triggerSOS()">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  Trigger SOS
+                </button>
+                <button class="btn btn-secondary btn-full" onclick="showSection('routines')">
+                  View Full Routine
+                </button>
+                <button class="btn btn-secondary btn-full" onclick="showSection('location')">
+                  Find Nearby Hospitals
+                </button>
+                <button class="btn btn-secondary btn-full" onclick="showSection('medical-history')">
+                  View Medical History
+                </button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h4 class="card-title">My Conditions</h4>
+              </div>
+              <div id="conditionsList" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                <span class="badge badge-neutral">Loading...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VITALS SECTION -->
+      <section id="section-vitals" style="display: none;">
+        <div class="page-header">
+          <div>
+            <h1>Health Vitals</h1>
+            <p class="subtitle">Real-time health data from your device</p>
+          </div>
+          <button class="btn btn-primary" onclick="refreshVitals()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            Refresh
+          </button>
+        </div>
+
+        <div class="dashboard-stats">
+          <div class="card vital-card">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--brand-primary)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+            <div class="vital-value" id="vital-temp" style="color: var(--brand-primary);">--</div>
+            <div class="vital-unit">Temperature (C)</div>
+            <div class="vital-status"><span class="badge badge-neutral" id="vital-temp-badge">--</span></div>
+          </div>
+          <div class="card vital-card">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--color-danger)" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            <div class="vital-value" id="vital-ecg" style="color: var(--color-danger);">--</div>
+            <div class="vital-unit">ECG / Heart Rate (BPM)</div>
+            <div class="vital-status"><span class="badge badge-neutral" id="vital-ecg-badge">--</span></div>
+          </div>
+          <div class="card vital-card">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--color-success)" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>
+            <div class="vital-value" id="vital-spo2" style="color: var(--color-success);">--</div>
+            <div class="vital-unit">SpO2 (%)</div>
+            <div class="vital-status"><span class="badge badge-neutral" id="vital-spo2-badge">--</span></div>
+          </div>
+          <div class="card vital-card">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--color-warning)" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <div class="vital-value" id="vital-sos" style="color: var(--color-warning); font-size: 1.5rem;">Inactive</div>
+            <div class="vital-unit">SOS Alert</div>
+            <div class="vital-status"><span class="badge badge-success" id="vital-sos-badge">Safe</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h4 class="card-title">Vitals History</h4>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Temperature</th>
+                  <th>Heart Rate</th>
+                  <th>SpO2</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="vitalsHistoryTable">
+                <tr><td colspan="5" class="text-center text-muted">Loading vitals history...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ROUTINES SECTION -->
+      <section id="section-routines" style="display: none;">
+        <div class="page-header">
+          <div>
+            <h1>Daily Routines</h1>
+            <p class="subtitle">Your personalized daily health routine (resets every 24 hours)</p>
+          </div>
+          <div style="display: flex; gap: 0.75rem;">
+            <button class="btn btn-secondary" onclick="openCustomRoutineModal()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Custom Routine
+            </button>
+            <button class="btn btn-primary" onclick="regenerateRoutine()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              Regenerate
+            </button>
+          </div>
+        </div>
+
+        <div class="routine-progress" style="margin-bottom: 2rem;">
+          <div class="routine-progress-info">
+            <span class="routine-progress-label">Today's Progress</span>
+            <span class="routine-progress-value" id="routinePercent2">0%</span>
+          </div>
+          <div class="progress-bar" style="height: 12px;">
+            <div class="progress-fill" id="routineBar2" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- Tabs for Pre-set vs Custom -->
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchRoutineTab('preset')">Personalized Routine</button>
+          <button class="tab-btn" onclick="switchRoutineTab('custom')">Custom Routines</button>
+        </div>
+
+        <div id="routine-tab-preset">
+          <div class="card">
+            <ul class="routine-list" id="fullRoutineList">
+              <li class="empty-state"><p>Generating your personalized routine...</p></li>
+            </ul>
+          </div>
+        </div>
+
+        <div id="routine-tab-custom" style="display: none;">
+          <div class="card">
+            <div class="card-header">
+              <h4 class="card-title">Custom Routines</h4>
+              <button class="btn btn-primary btn-sm" onclick="openCustomRoutineModal()">Add New</button>
+            </div>
+            <ul class="routine-list" id="customRoutineList">
+              <li class="empty-state"><p>No custom routines added yet.</p></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- LOCATION SECTION -->
+      <section id="section-location" style="display: none;">
+        <div class="page-header">
+          <div>
+            <h1>Location & Nearby Hospitals</h1>
+            <p class="subtitle">Your current location and healthcare facilities nearby</p>
+          </div>
+          <button class="btn btn-primary" onclick="refreshLocation()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            Update Location
+          </button>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card">
+            <div class="card-header">
+              <h4 class="card-title">Map View</h4>
+              <span class="badge badge-info" id="locationSource">Detecting...</span>
+            </div>
+            <div class="map-container" id="mapContainer"></div>
+            <div style="margin-top: 1rem;">
+              <p style="font-size: 0.875rem;"><strong>Current Location:</strong> <span id="currentAddress">Detecting...</span></p>
+              <p style="font-size: 0.8125rem; color: var(--text-muted);" id="locationCoords">--</p>
+            </div>
+          </div>
+          <div>
+            <div class="card">
+              <div class="card-header">
+                <h4 class="card-title">Nearby Hospitals</h4>
+              </div>
+              <div id="hospitalsList">
+                <p class="text-muted" style="font-size: 0.875rem;">Searching for nearby hospitals...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MEDICAL HISTORY SECTION -->
+      <section id="section-medical-history" style="display: none;">
+        <div class="page-header">
+          <div>
+            <h1>Medical History</h1>
+            <p class="subtitle">Your uploaded medical documents and records</p>
+          </div>
+          <button class="btn btn-primary" onclick="document.getElementById('uploadNewPDF').click()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Upload New PDF
+          </button>
+          <input type="file" id="uploadNewPDF" accept=".pdf" style="display: none;" onchange="uploadNewMedicalPDF(event)">
+        </div>
+
+        <div class="card">
+          <div id="pdfViewerContainer">
+            <div class="empty-state" id="noPdfState">
+              <div class="empty-state-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              </div>
+              <h4>No Medical History Uploaded</h4>
+              <p>Upload a PDF file to store your medical history securely.</p>
+            </div>
+            <iframe id="pdfViewer" class="pdf-viewer" style="display: none;" frameborder="0"></iframe>
+          </div>
+        </div>
+      </section>
+
+      <!-- MEDICINES SECTION -->
+      <section id="section-medicines" style="display: none;">
+        <div class="page-header">
+          <div>
+            <h1>My Medicines</h1>
+            <p class="subtitle">Medications you are currently taking</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Medicine Name</th>
+                  <th>Dosage</th>
+                  <th>Timing</th>
+                  <th>Frequency</th>
+                </tr>
+              </thead>
+              <tbody id="medicinesTable">
+                <tr><td colspan="4" class="text-center text-muted">Loading medicines...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- EMERGENCY CONTACTS SECTION -->
+      <section id="section-emergency" style="display: none;">
+        <div class="page-header">
+          <div>
+            <h1>Emergency Contacts</h1>
+            <p class="subtitle">Quick access to emergency services and contacts</p>
+          </div>
+        </div>
+
+        <div class="dashboard-grid-3">
+          <div class="card" style="text-align: center; border: 2px solid var(--color-danger);">
+            <div style="margin-bottom: 0.75rem;">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--color-danger)" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg>
+            </div>
+            <h4 style="color: var(--color-danger);">Ambulance</h4>
+            <p style="font-size: 2rem; font-weight: 800; color: var(--color-danger); margin: 0.5rem 0;">108</p>
+            <a href="tel:108" class="btn btn-danger btn-sm btn-full">Call Now</a>
+          </div>
+          <div class="card" style="text-align: center; border: 2px solid var(--color-warning);">
+            <div style="margin-bottom: 0.75rem;">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--color-warning)" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+            </div>
+            <h4 style="color: var(--color-warning);">Emergency</h4>
+            <p style="font-size: 2rem; font-weight: 800; color: var(--color-warning); margin: 0.5rem 0;">112</p>
+            <a href="tel:112" class="btn btn-secondary btn-sm btn-full" style="border-color: var(--color-warning); color: var(--color-warning);">Call Now</a>
+          </div>
+          <div class="card" style="text-align: center; border: 2px solid var(--color-success);">
+            <div style="margin-bottom: 0.75rem;">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--color-success)" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            </div>
+            <h4 style="color: var(--color-success);">Health Helpline</h4>
+            <p style="font-size: 2rem; font-weight: 800; color: var(--color-success); margin: 0.5rem 0;">104</p>
+            <a href="tel:104" class="btn btn-success btn-sm btn-full">Call Now</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h4 class="card-title">Personal Emergency Contacts</h4>
+          </div>
+          <div id="emergencyContactsList">
+            <p class="text-muted">Loading contacts...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SMS CONTACTS SECTION -->
+      <section id="section-sms-contacts" style="display: none;">
+        <div class="page-header">
+          <div>
+            <h1>SMS Notification Contacts</h1>
+            <p class="subtitle">Numbers receiving routine and medication reminders via SMS</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h4 class="card-title">Registered SMS Numbers</h4>
+          </div>
+          <div id="smsContactsList">
+            <p class="text-muted">Loading SMS contacts...</p>
+          </div>
+        </div>
+        <div class="card" style="margin-top: 1.25rem;">
+          <div class="card-header">
+            <h4 class="card-title">SMS Settings</h4>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Primary SMS Number</label>
+            <input type="tel" class="form-input" id="smsNumberInput" placeholder="+91 XXXXX XXXXX">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Language for SMS</label>
+            <select class="form-select" id="smsLanguageSelect">
+              <option value="en">English</option>
+              <option value="ta">Tamil</option>
+              <option value="hi">Hindi</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="updateSMSSettings()">Save SMS Settings</button>
+        </div>
+      </section>
+
+      <!-- PROFILE SECTION -->
+      <section id="section-profile" style="display: none;">
+        <div class="page-header">
+          <div>
+            <h1>Profile</h1>
+            <p class="subtitle">Your account information</p>
+          </div>
+        </div>
+        <div class="card" style="max-width: 600px;">
+          <div style="display: flex; align-items: center; gap: 1.25rem; margin-bottom: 2rem;">
+            <div class="user-avatar" style="width: 64px; height: 64px; font-size: 1.5rem;" id="profileAvatar">?</div>
+            <div>
+              <h3 id="profileName">---</h3>
+              <p style="margin: 0; color: var(--text-muted);" id="profileEmail">---</p>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Patient Unique ID</label>
+            <div style="display: flex; gap: 0.5rem;">
+              <input type="text" class="form-input" id="profileUID" readonly>
+              <button class="btn btn-secondary" onclick="navigator.clipboard.writeText(document.getElementById('profileUID').value); Utils.showToast('ID copied to clipboard', 'success');">Copy</button>
+            </div>
+            <p class="form-hint">Share this ID with hospitals for them to access your records.</p>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <input type="text" class="form-input" id="profilePhone" readonly>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Language</label>
+            <input type="text" class="form-input" id="profileLanguage" readonly>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Device Type</label>
+            <input type="text" class="form-input" id="profileDevice" readonly>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Medical Conditions</label>
+            <div id="profileConditions" style="display: flex; flex-wrap: wrap; gap: 0.5rem;"></div>
+          </div>
+          <hr style="border: none; border-top: 1px solid var(--border-color); margin: 1.5rem 0;">
+          <button class="btn btn-danger" onclick="Utils.logout()">Sign Out</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Notification Panel -->
+  <div class="notification-panel" id="notificationPanel">
+    <div class="notification-header">
+      <h4>Notifications</h4>
+      <button class="btn btn-ghost btn-sm" onclick="clearNotifications()">Clear All</button>
+    </div>
+    <div id="notificationList">
+      <div class="empty-state" style="padding: 2rem;">
+        <p>No notifications</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Routine Modal -->
+  <div class="modal-overlay" id="customRoutineModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Add Custom Routine</h3>
+        <button class="modal-close" onclick="closeCustomRoutineModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Routine Title</label>
+          <input type="text" class="form-input" id="customRoutineTitle" placeholder="e.g., Evening Walk">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Time</label>
+            <input type="time" class="form-input" id="customRoutineTime">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <select class="form-select" id="customRoutineCategory">
+              <option value="medicine">Medicine</option>
+              <option value="exercise">Exercise</option>
+              <option value="meal">Meal</option>
+              <option value="checkup">Check-up</option>
+              <option value="rest">Rest</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea class="form-textarea" id="customRoutineDesc" placeholder="Describe this routine item" rows="3"></textarea>
+        </div>
+        <div class="form-check">
+          <input type="checkbox" id="customRoutineNotify" checked>
+          <label for="customRoutineNotify">Send SMS notification for this item</label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeCustomRoutineModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="addCustomRoutine()">Add Routine</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer" style="margin-top: 0;">
+    <div class="footer-bottom" style="border-top: none; margin-top: 0; padding-top: 0;">
+      <span>2026 KAAPAN. All rights reserved.</span>
+      <span>Emergency: Ambulance 108 | Emergency 112 | Health Helpline 104</span>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/routines.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/maps.js"></script>
+  <script src="js/patient-dashboard.js"></script>
+
+</body>
+</html>
